@@ -2,6 +2,7 @@ package com.swisscom.daisy.cosmos.candyfloss.config;
 
 import com.swisscom.daisy.cosmos.candyfloss.config.exceptions.InvalidConfigurations;
 import com.swisscom.daisy.cosmos.candyfloss.monitors.MetricLogger;
+import com.swisscom.daisy.cosmos.candyfloss.monitors.StartOffsetLogger;
 import com.swisscom.daisy.cosmos.candyfloss.testutils.JsonUtil;
 import com.swisscom.daisy.cosmos.candyfloss.transformations.match.exceptions.InvalidMatchConfiguration;
 import com.typesafe.config.Config;
@@ -14,6 +15,7 @@ import java.util.Properties;
 import java.util.regex.Pattern;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
+import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.streams.StreamsConfig;
 
 /***
@@ -52,6 +54,10 @@ public class JsonKStreamApplicationConfig {
       kafka.put(entry.getKey(), kafkaConfig.getString(entry.getKey()));
     }
     kafka.put(StreamsConfig.METRIC_REPORTER_CLASSES_CONFIG, MetricLogger.class.getName());
+    kafka.merge(
+        StreamsConfig.mainConsumerPrefix(ConsumerConfig.INTERCEPTOR_CLASSES_CONFIG),
+        StartOffsetLogger.class.getName(),
+        (existing, added) -> existing + "," + added);
 
     final Optional<Pattern> inputTopicPattern =
         config.getConfig("kstream").hasPath("input.topic.pattern")
