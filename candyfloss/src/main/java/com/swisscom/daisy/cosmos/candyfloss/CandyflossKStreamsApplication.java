@@ -6,6 +6,9 @@ import com.swisscom.daisy.cosmos.candyfloss.config.exceptions.InvalidConfigurati
 import com.swisscom.daisy.cosmos.candyfloss.messages.ValueErrorMessage;
 import com.swisscom.daisy.cosmos.candyfloss.monitors.RestoreLogger;
 import com.swisscom.daisy.cosmos.candyfloss.monitors.StateLogger;
+import com.swisscom.daisy.cosmos.candyfloss.offsets.ProcessedOffsetTracker;
+import com.swisscom.daisy.cosmos.candyfloss.offsets.StopAtOffsetClientSupplier;
+import com.swisscom.daisy.cosmos.candyfloss.offsets.StopAtOffsets;
 import com.swisscom.daisy.cosmos.candyfloss.processors.*;
 import com.swisscom.daisy.cosmos.candyfloss.transformations.Transformer;
 import com.swisscom.daisy.cosmos.candyfloss.transformations.match.exceptions.InvalidMatchConfiguration;
@@ -17,6 +20,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.time.Duration;
 import java.util.Collections;
+import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
 import org.apache.avro.generic.GenericDatumWriter;
 import org.apache.avro.generic.GenericRecord;
@@ -36,9 +40,18 @@ import org.slf4j.LoggerFactory;
 public class CandyflossKStreamsApplication {
   private static final Logger logger = LoggerFactory.getLogger(CandyflossKStreamsApplication.class);
   private final JsonKStreamApplicationConfig config;
+  private final Optional<StopAtOffsets> stopAtOffsets;
 
   public CandyflossKStreamsApplication(JsonKStreamApplicationConfig config) {
     this.config = config;
+    this.stopAtOffsets =
+        config.getStopOffsets().isEmpty()
+            ? Optional.empty()
+            : Optional.of(new StopAtOffsets(config.getStopOffsets()));
+  }
+
+  public Optional<StopAtOffsets> getStopAtOffsets() {
+    return stopAtOffsets;
   }
 
   public static void main(String[] args)
@@ -54,9 +67,34 @@ public class CandyflossKStreamsApplication {
     var topology = app.buildTopology();
     System.out.println(topology.describe());
     logger.info("Topology configured, now starting it");
-    var kafkaStreams = new KafkaStreams(topology, appConf.getKafkaProperties());
+    var kafkaStreams =
+        app.getStopAtOffsets()
+            .map(
+                stopAtOffsets ->
+                    new KafkaStreams(
+                        topology,
+                        appConf.getKafkaProperties(),
+                        new StopAtOffsetClientSupplier(stopAtOffsets)))
+            .orElseGet(() -> new KafkaStreams(topology, appConf.getKafkaProperties()));
 
     final CountDownLatch latch = new CountDownLatch(1);
+    app.getStopAtOffsets()
+        .ifPresent(
+            stopAtOffsets ->
+                // It completes on a stream thread, which can't close KafkaStreams itself
+                stopAtOffsets
+                    .completion()
+                    .thenRun(
+                        () ->
+                            new Thread(
+                                    () -> {
+                                      logger.info(
+                                          "All partitions reached their stop offset, terminating Candyfloss");
+                                      kafkaStreams.close();
+                                      latch.countDown();
+                                    },
+                                    "stop-at-offsets-shutdown")
+                                .start()));
     // attach shutdown handler to catch control-c
     Runtime.getRuntime()
         .addShutdownHook(
@@ -146,6 +184,11 @@ public class CandyflossKStreamsApplication {
               .orElseGet(() -> builder.stream(config.getInputTopicName(), consumed));
     } else {
       inputStream = getAvroInput(builder);
+    }
+    if (stopAtOffsets.isPresent()) {
+      inputStream =
+          inputStream.process(
+              () -> new ProcessedOffsetTracker<>(stopAtOffsets.get()), Named.as("offsetTracker"));
     }
 
     var jsonStream =

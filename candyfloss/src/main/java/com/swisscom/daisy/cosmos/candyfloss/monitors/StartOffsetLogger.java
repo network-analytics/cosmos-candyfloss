@@ -10,13 +10,10 @@ import org.apache.kafka.common.TopicPartition;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/**
- * Logs, once per partition, the offset from which the main consumer starts consuming it.
- */
+/** Logs, once per partition, the offset from which the main consumer starts consuming it. */
 public class StartOffsetLogger<K, V> implements ConsumerInterceptor<K, V> {
   private static final Logger logger = LoggerFactory.getLogger(StartOffsetLogger.class);
 
-  // Only touched from the consumer's poll thread
   private final Set<TopicPartition> started = new HashSet<>();
 
   @Override
