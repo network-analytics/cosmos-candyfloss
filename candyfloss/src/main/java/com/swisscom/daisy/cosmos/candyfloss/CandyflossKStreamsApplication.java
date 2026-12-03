@@ -123,7 +123,9 @@ public class CandyflossKStreamsApplication {
     System.exit(0);
   }
 
-  /** Terminates the instance only if the whole consumer group reached the configured stop offsets. */
+  /**
+   * Terminates the instance only if the whole consumer group reached the configured stop offsets.
+   */
   private static AutoCloseable startGroupMonitor(
       CandyflossKStreamsApplication app,
       JsonKStreamApplicationConfig appConf,
@@ -138,12 +140,14 @@ public class CandyflossKStreamsApplication {
             Admin.create(
                 new StreamsConfig(properties).getAdminConfigs("candyfloss-stop-at-offsets")),
             properties.getProperty(StreamsConfig.APPLICATION_ID_CONFIG));
-    var monitor = new StopAtOffsetsGroupMonitor(appConf.getStopOffsets(), groupOffsets, GROUP_CHECK_INTERVAL);
+    var monitor =
+        new StopAtOffsetsGroupMonitor(appConf.getStopOffsets(), groupOffsets, GROUP_CHECK_INTERVAL);
     monitor
         .completion()
         .thenRun(
             () -> {
-              logger.info("All partitions of the group reached their stop offset, terminating Candyfloss");
+              logger.info(
+                  "All partitions of the group reached their stop offset, terminating Candyfloss");
               kafkaStreams.close();
               latch.countDown();
             });
