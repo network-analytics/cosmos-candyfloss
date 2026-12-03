@@ -22,8 +22,32 @@ in `candyflow/build.gradle` to point to it.
 2. Change `jib.to.image` to upload the docker image.
 3. run `./gradlew :candyflow:job` to upload the image.
 
-### Configuring a Kubernetes stateful deployment
-TBD
+
+### Consuming up to a given offset and exiting
+
+On startup the application logs, once per partition, the offset it starts consuming from:
+`Start consuming topic: <topic> partition: <p> from offset: <offset>`.
+
+To process a backlog only up to such an offset, one option is to run another instance with the 
+**same `application.id`** (to continue from the committed offsets and
+restore the same counter state) and set the exclusive end offsets per partition:
+
+```hocon
+kstream.stop.offsets = "topic-name-0=1500,topic-name-1=1200"
+```
+
+The format is `<topic>-<partition>=<end offset>`, comma separated. Records with an offset lower than the end
+offset are processed, the partition is then paused and its position is kept at the end offset, so the
+committed offset never goes past it. It is disabled when it's absent.
+
+An instance whose own assigned-partitions are done does **not** exit: it stays in the consumer group, so the
+partitions of the other instances are not rebalanced, which would make the
+still-running instances restore the in-memory counter state of additional partitions. A monitor reads the
+committed offsets of the whole `application.id` and all the instances commit and exit with
+code 0 once every partition listed in `kstream.stop.offsets` has a committed offset of at least its end
+offset. This happens about one `commit.interval.ms` after the last record. While waiting, the instance logs
+`Waiting for N partition(s) of the group to reach their stop offset: [...]`.
+
 
 ## Adding new transformation
 
