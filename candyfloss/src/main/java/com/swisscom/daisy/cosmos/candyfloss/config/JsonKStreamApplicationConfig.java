@@ -2,6 +2,8 @@ package com.swisscom.daisy.cosmos.candyfloss.config;
 
 import com.swisscom.daisy.cosmos.candyfloss.config.exceptions.InvalidConfigurations;
 import com.swisscom.daisy.cosmos.candyfloss.monitors.MetricLogger;
+import com.swisscom.daisy.cosmos.candyfloss.monitors.StartOffsetLogger;
+import com.swisscom.daisy.cosmos.candyfloss.offsets.StopAtOffsets;
 import com.swisscom.daisy.cosmos.candyfloss.testutils.JsonUtil;
 import com.swisscom.daisy.cosmos.candyfloss.transformations.match.exceptions.InvalidMatchConfiguration;
 import com.typesafe.config.Config;
@@ -14,6 +16,8 @@ import java.util.Properties;
 import java.util.regex.Pattern;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
+import org.apache.kafka.clients.consumer.ConsumerConfig;
+import org.apache.kafka.common.TopicPartition;
 import org.apache.kafka.streams.StreamsConfig;
 
 /***
@@ -42,6 +46,7 @@ public class JsonKStreamApplicationConfig {
   private final long counterWrapAroundTimeMs;
   private final Duration oldCountersScanFrequency;
   private final List<Map<String, Object>> preTransform;
+  private final Map<TopicPartition, Long> stopOffsets;
   private final PipelineConfig pipeline;
 
   public static JsonKStreamApplicationConfig fromConfig(Config config)
@@ -52,6 +57,10 @@ public class JsonKStreamApplicationConfig {
       kafka.put(entry.getKey(), kafkaConfig.getString(entry.getKey()));
     }
     kafka.put(StreamsConfig.METRIC_REPORTER_CLASSES_CONFIG, MetricLogger.class.getName());
+    kafka.merge(
+        StreamsConfig.mainConsumerPrefix(ConsumerConfig.INTERCEPTOR_CLASSES_CONFIG),
+        StartOffsetLogger.class.getName(),
+        (existing, added) -> existing + "," + added);
 
     final Optional<Pattern> inputTopicPattern =
         config.getConfig("kstream").hasPath("input.topic.pattern")
@@ -92,6 +101,16 @@ public class JsonKStreamApplicationConfig {
     } else {
       preTransform = List.of();
     }
+    final Map<TopicPartition, Long> stopOffsets;
+    if (config.getConfig("kstream").hasPath("stop.offsets")) {
+      try {
+        stopOffsets = StopAtOffsets.parse(config.getConfig("kstream").getString("stop.offsets"));
+      } catch (IllegalArgumentException e) {
+        throw new InvalidConfigurations("kstream.stop.offsets: " + e.getMessage());
+      }
+    } else {
+      stopOffsets = Map.of();
+    }
     final Config pipelineConfigs = config.getConfig("kstream").getConfig("pipeline");
     var pipeline = PipelineConfig.fromConfig(pipelineConfigs);
     return new JsonKStreamApplicationConfig(
@@ -109,6 +128,7 @@ public class JsonKStreamApplicationConfig {
         counterWrapAroundTimeMs,
         oldCountersScanFrequency,
         preTransform,
+        stopOffsets,
         pipeline);
   }
 
@@ -129,6 +149,7 @@ public class JsonKStreamApplicationConfig {
         counterWrapAroundTimeMs,
         oldCountersScanFrequency,
         preTransform,
+        stopOffsets,
         pipeline);
   }
 }
