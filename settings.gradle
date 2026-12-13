@@ -10,27 +10,27 @@ dependencyResolutionManagement {
     versionCatalogs {
         libs {
             // Kafka related
-            library('kafka-streams', 'org.apache.kafka:kafka-streams:7.9.0-ccs')
-            library('kafka-streams-test-utils', 'org.apache.kafka:kafka-streams-test-utils:7.9.0-ccs')
-            library('kafka-clients', 'org.apache.kafka:kafka-clients:7.9.0-ccs')
-            library('avro-serde', 'io.confluent:kafka-streams-avro-serde:7.9.0')
-            library('avro-serializer', 'io.confluent:kafka-avro-serializer:7.9.0')
+            library('kafka-streams', 'org.apache.kafka:kafka-streams:7.9.9-ccs')
+            library('kafka-streams-test-utils', 'org.apache.kafka:kafka-streams-test-utils:7.9.9-ccs')
+            library('kafka-clients', 'org.apache.kafka:kafka-clients:7.9.9-ccs')
+            library('avro-serde', 'io.confluent:kafka-streams-avro-serde:7.9.9')
+            library('avro-serializer', 'io.confluent:kafka-avro-serializer:7.9.9')
             // Json related
             library('jolt-core', 'com.bazaarvoice.jolt:jolt-core:0.1.7')
             library('jolt-json-utils', 'com.bazaarvoice.jolt:json-utils:0.1.7')
-            library('json-path', 'com.jayway.jsonpath:json-path:2.8.0')
-            library('jackson-databind', 'com.fasterxml.jackson.core:jackson-databind:2.14.2')
-            library('jackson-core', 'com.fasterxml.jackson.core:jackson-core:2.14.2')
-            library('jackson-annotations', 'com.fasterxml.jackson.core:jackson-annotations:2.14.2')
+            library('json-path', 'com.jayway.jsonpath:json-path:2.9.0')
+            library('jackson-databind', 'com.fasterxml.jackson.core:jackson-databind:2.18.13')
+            library('jackson-core', 'com.fasterxml.jackson.core:jackson-core:2.18.13')
+            library('jackson-annotations', 'com.fasterxml.jackson.core:jackson-annotations:2.18.13')
             // Protocol Buffers
-            library('protobuf-java', 'com.google.protobuf:protobuf-java:3.21.12')
-            library('protobuf-java-util', 'com.google.protobuf:protobuf-java-util:3.21.12')
+            library('protobuf-java', 'com.google.protobuf:protobuf-java:3.25.9')
+            library('protobuf-java-util', 'com.google.protobuf:protobuf-java-util:3.25.9')
             // Programming utilities
             library('lombok', 'org.projectlombok:lombok:1.18.30')
             library('vavr', 'io.vavr:vavr:0.10.4')
             library('typesafe', 'com.typesafe:config:1.4.2')
             library('slf4j', 'org.slf4j:slf4j-api:2.0.6')
-            library('logback', 'ch.qos.logback:logback-classic:1.4.5')
+            library('logback', 'ch.qos.logback:logback-classic:1.5.34')
             // Testing
             library('junit-jupiter-api', 'org.junit.jupiter:junit-jupiter-api:5.10.1')
             library('junit-jupiter-engine', 'org.junit.jupiter:junit-jupiter-engine:5.10.1')
