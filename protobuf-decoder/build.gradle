@@ -9,9 +9,10 @@ apply plugin: 'jacoco'
 version "0.1.0"
 
 protobuf {
+    // generated code must match the protobuf-java runtime, 3.21 sources do not compile against 3.25
     protoc {
         protoc {
-            artifact = 'com.google.protobuf:protoc:3.21.12'
+            artifact = 'com.google.protobuf:protoc:3.25.9'
         }
     }
 }

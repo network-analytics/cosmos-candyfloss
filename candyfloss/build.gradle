@@ -17,10 +17,20 @@ application {
 
 configurations.configureEach {
     resolutionStrategy {
-        force "com.fasterxml.jackson.core:jackson-core:2.14.2"
-        force "com.fasterxml.jackson.core:jackson-annotations:2.14.2"
-        force "com.fasterxml.jackson.core:jackson-databind:2.14.2"
-        force "org.apache.commons:commons-compress:1.22"
+        force "com.fasterxml.jackson.core:jackson-core:2.18.13"
+        force "com.fasterxml.jackson.core:jackson-annotations:2.18.13"
+        force "com.fasterxml.jackson.core:jackson-databind:2.18.13"
+        force "org.apache.commons:commons-compress:1.26.2"
+        force "com.fasterxml.jackson.dataformat:jackson-dataformat-csv:2.18.13"
+        force "org.xerial.snappy:snappy-java:1.1.10.9"
+        force "com.google.guava:guava:33.7.2-jre"
+        force "org.apache.commons:commons-lang3:3.18.0"
+        force "net.minidev:json-smart:2.5.2"
+        // Kafka 7.9.9-ccs itself pulls at.yawk lz4-java 1.11.1, which is still vulnerable
+        force "at.yawk.lz4:lz4-java:1.11.4"
+        dependencySubstitution {
+            substitute module("org.lz4:lz4-java") using module("at.yawk.lz4:lz4-java:1.11.4") because "org.lz4 has unfixed CVEs"
+        }
     }
 }
 
