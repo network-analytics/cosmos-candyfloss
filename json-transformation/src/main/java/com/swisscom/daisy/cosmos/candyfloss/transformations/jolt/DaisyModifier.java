@@ -45,6 +45,15 @@ import java.util.Map;
  * ]
  * </pre>
  *
+ * <pre>
+ * [
+ *  {
+ *    "operation": "com.swisscom.daisy.cosmos.candyfloss.transformations.jolt.DaisyModifier$Overwritr",
+ *    "spec": {"value": "=ieeeFloat32ToNumber(@(1,value))"}
+ *  }
+ * ]
+ * </pre>
+ *
  * This class is based on <a href="https://github.com/bazaarvoice/jolt/issues/1091">Jolt Issue #1091</a>
  */
 public class DaisyModifier implements ContextualTransform, SpecDriven {
@@ -58,6 +67,7 @@ public class DaisyModifier implements ContextualTransform, SpecDriven {
     STOCK_FUNCTIONS.put("multiply", new CustomFunctions.multiply());
     STOCK_FUNCTIONS.put("getSysProperty", new CustomFunctions.getSysProperty());
     STOCK_FUNCTIONS.put("isoToEpochSecondsMicros", new CustomFunctions.isoToEpochSecondsMicros());
+    STOCK_FUNCTIONS.put("ieeeFloat32ToNumber", new CustomFunctions.ieeeFloat32ToNumber());
   }
 
   private DaisyModifier(Object spec, OpMode opMode, Map<String, Function> functionsMap) {

@@ -7,7 +7,10 @@ import com.fasterxml.jackson.core.JsonFactory;
 import com.fasterxml.jackson.core.json.JsonReadFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.time.Instant;
+import java.util.Base64;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -85,6 +88,34 @@ public class CustomFunctions {
         }
       }
       return Optional.empty();
+    }
+  }
+
+  /**
+   * Decodes a base64 encoded big-endian IEEE 754 binary32 value (e.g. OpenConfig
+   * ieeefloat32 "Q2IAAA==") to a Double (226.0). Returns empty (value left untouched) when the
+   * input is not a valid 4-byte base64 string or the decoded value is NaN/Infinite.
+   */
+  public static final class ieeeFloat32ToNumber extends Function.SingleFunction<Object> {
+    @Override
+    protected Optional<Object> applySingle(Object arg) {
+      if (!(arg instanceof String)) {
+        return Optional.empty();
+      }
+      try {
+        byte[] bytes = Base64.getDecoder().decode(((String) arg).trim());
+        if (bytes.length != Float.BYTES) {
+          return Optional.empty();
+        }
+        float value = ByteBuffer.wrap(bytes).order(ByteOrder.BIG_ENDIAN).getFloat();
+        if (Float.isNaN(value) || Float.isInfinite(value)) {
+          return Optional.empty();
+        }
+        // Go through the shortest float representation to avoid widening noise (0.1f -> 0.1)
+        return Optional.of(Double.parseDouble(Float.toString(value)));
+      } catch (IllegalArgumentException e) {
+        return Optional.empty();
+      }
     }
   }
 }
